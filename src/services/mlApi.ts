@@ -15,6 +15,14 @@ const mlApi = axios.create({
   timeout: 10000,
 });
 
+// Let the browser create the multipart boundary for file uploads. The JSON
+// API client sets application/json by default, which makes FastAPI report 422
+// because it cannot find the uploaded `file` form field.
+const uploadApi = axios.create({
+  baseURL: getBaseUrl(),
+  timeout: 0,
+});
+
 mlApi.interceptors.response.use(
   (response) => response,
   (error) => {
@@ -223,7 +231,7 @@ export const resetToDemo = async (): Promise<{
 export const previewCsvUpload = async (file: File): Promise<UploadPreview> => {
   const formData = new FormData();
   formData.append("file", file);
-  const response = await mlApi.post<UploadPreview>("/api/upload/preview", formData);
+  const response = await uploadApi.post<UploadPreview>("/api/upload/preview", formData);
   return response.data;
 };
 
@@ -247,8 +255,6 @@ export const processCsvUpload = async (
   if (mapping.store_name) formData.append("store_name", mapping.store_name);
   if (mapping.date_format) formData.append("date_format", mapping.date_format);
 
-  const response = await mlApi.post<IngestResponse>("/api/upload/process", formData, {
-    timeout: 60000, // Allow up to 60s for training ML on large files
-  });
+  const response = await uploadApi.post<IngestResponse>("/api/upload/process", formData);
   return response.data;
 };
